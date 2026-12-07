@@ -41,6 +41,23 @@
             border-radius:20px;box-shadow:0 10px 50px rgba(0,0,0,0.06);
             padding:clamp(25px,5vw,50px);display:none
         }
+        .guide{
+            width:92%;max-width:820px;margin:0 auto 70px;background:#fff;
+            border-radius:18px;box-shadow:0 8px 30px rgba(0,0,0,0.07);
+            padding:clamp(22px,4vw,38px) clamp(20px,4vw,40px);text-align:center
+        }
+        .guide h3{font-size:clamp(18px,3vw,22px);color:#1a3b61;margin-bottom:14px}
+        .guide p{font-size:15px;color:#444;margin-bottom:12px}
+        .guide ul{display:inline-block;text-align:left;margin:4px 0 14px;padding-left:20px}
+        .guide li{font-size:14px;color:#555;line-height:2}
+        .guide .guide-note{
+            font-size:13px;color:#8a6a3b;background:#fdf8ef;border:1px solid #f2e2c6;
+            border-radius:10px;padding:8px 14px;margin:6px auto 0;max-width:560px
+        }
+        .nav-item.active{box-shadow:0 0 0 3px #bfe0f5,0 15px 40px rgba(0,0,0,0.18)}
+        .hall-back{text-align:left;font-size:14px;margin-bottom:14px}
+        .hall-back a{color:#007cc7;text-decoration:none;border-bottom:1px dashed #9ecbe8}
+        .hall-back a:hover{color:#005b93}
         .hall-title{text-align:center;margin-bottom:45px;padding-bottom:20px;border-bottom:1px solid #eee}
         .hall-title h2{font-size:clamp(22px,4vw,30px);margin-bottom:10px}
         .hall-title p{color:#888;font-size:15px}
@@ -102,19 +119,32 @@
     <p>马街曲艺文化 | 汝窑宋瓷艺术 数字化展示平台</p>
 </div>
 <div class="nav-box">
-    <div class="nav-item majie" onclick="openHall('majieHall')">
+    <div class="nav-item majie" data-hall="majieHall" onclick="openHall('majieHall')" role="button" tabindex="0">
         <h3>🎤 马街曲艺专区</h3>
         <p>千年民俗书会 · 民间曲艺非遗传承</p>
     </div>
-    <div class="nav-item ruyao" onclick="openHall('ruyaoHall')">
+    <div class="nav-item ruyao" data-hall="ruyaoHall" onclick="openHall('ruyaoHall')" role="button" tabindex="0">
         <h3>🏺 汝窑宋瓷专区</h3>
         <p>宋瓷官窑之首 · 天青传世工艺文化</p>
     </div>
 </div>
 
+<!-- 门厅导览 -->
+<div class="guide" id="guide">
+    <h3>从哪开始看</h3>
+    <p>这里放的是我们在【下乡地】拍回来的素材：一个厅是人的说唱，一个厅是物的瓷器。</p>
+    <ul>
+        <li>点上面任意一张卡片进厅，点厅里的「← 返回导览」回到这里</li>
+        <li>图片点开放大，按 ESC 或点空白处关闭</li>
+        <li>两个厅开头都标了图片来源：现场实拍、展馆翻拍、公开资料分开写</li>
+    </ul>
+    <p class="guide-note">整站不到 40KB，不联网也能打开，适合手机浏览和村小课堂投屏。</p>
+</div>
+
 <!-- 马街书会 -->
 <div class="hall" id="majieHall">
     <div class="hall-title">
+        <p class="hall-back"><a href="#" onclick="closeHall();return false">← 返回导览</a></p>
         <h2>马街书会 · 传统曲艺文化展厅</h2>
         <p>国家级非物质文化遗产 | 中原民间曲艺活化石</p>
     </div>
@@ -226,6 +256,7 @@
 <!-- 汝窑展厅 -->
 <div class="hall" id="ruyaoHall">
     <div class="hall-title">
+        <p class="hall-back"><a href="#" onclick="closeHall();return false">← 返回导览</a></p>
         <h2>汝窑宋瓷 · 宋代官窑艺术展厅</h2>
         <p>宋代五大名窑之首 | 天青釉传世国宝非遗工艺</p>
     </div>
@@ -329,10 +360,29 @@
 <footer>非遗数字云展馆｜轻量化H5展板｜大学生三下乡社会实践成果<br><span style="font-size:12px">图文素材来自下乡实拍与馆藏公开资料，仅用于教学与公益传播</span></footer>
 <script>
 // 切换展厅
-function openHall(id){
-    document.querySelectorAll(".hall").forEach(item=>item.style.display="none");
-    document.getElementById(id).style.display="block";
-    window.scrollTo({top:80,behavior:"smooth"})
+function openHall(id, noScroll){
+    const hall = document.getElementById(id);
+    if(!hall) return;
+    document.querySelectorAll(".hall").forEach(h=>h.style.display="none");
+    document.getElementById("guide").style.display = "none";
+    hall.style.display = "block";
+    document.querySelectorAll(".nav-item").forEach(n=>n.classList.toggle("active", n.dataset.hall === id));
+    if(history.replaceState){ history.replaceState(null, "", "#"+id); }
+    if(!noScroll){
+        const y = hall.getBoundingClientRect().top + window.scrollY - 20;
+        window.scrollTo({top: y, behavior: "smooth"});
+    }
+}
+// 返回门厅
+function closeHall(){
+    document.querySelectorAll(".hall").forEach(h=>h.style.display="none");
+    document.querySelectorAll(".nav-item").forEach(n=>n.classList.remove("active"));
+    const guide = document.getElementById("guide");
+    guide.style.display = "block";
+    if(history.replaceState){ history.replaceState(null, "", location.pathname + location.search); }
+    const y = guide.getBoundingClientRect().top + window.scrollY - 90;
+    window.scrollTo({top: y, behavior: "smooth"});
+    return false;
 }
 // 图片弹窗修复
 function openImg(dom){
@@ -363,10 +413,22 @@ document.addEventListener("keydown", function(e){
         e.preventDefault(); closeImg();
     }
 });
-// 默认打开汝窑展厅
-window.onload = function(){
-    openHall("ruyaoHall");
+// 卡片键盘可达
+document.querySelectorAll(".nav-item").forEach(function(card){
+    card.addEventListener("keydown", function(e){
+        if(e.key === "Enter" || e.key === " "){
+            e.preventDefault();
+            openHall(card.dataset.hall);
+        }
+    });
+});
+// 支持 #majieHall / #ruyaoHall 直达；无 hash 停在门厅
+function routeFromHash(noScroll){
+    const id = (location.hash || "").replace("#", "");
+    if(id === "majieHall" || id === "ruyaoHall"){ openHall(id, noScroll); }
 }
+window.addEventListener("load", function(){ routeFromHash(false); });
+window.addEventListener("hashchange", function(){ routeFromHash(false); });
 </script>
 </body>
 </html>
