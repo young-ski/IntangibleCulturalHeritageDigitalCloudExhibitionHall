@@ -72,8 +72,7 @@
         .hall-title p{color:#6f6f6f;font-size:15px}
 
         .text-img-wrap{
-            margin:40px 0;display:grid;grid-template-columns:1fr 1fr;gap:30px;align-items:center;
-            content-visibility:auto;contain-intrinsic-size:auto 340px
+            margin:40px 0;display:grid;grid-template-columns:1fr 1fr;gap:30px;align-items:center
         }
         .odd .text-box{order:1}
         .odd .img-box{order:2}
@@ -87,7 +86,12 @@
         }
         .img-box:hover{transform:scale(1.02)}
         .img-box .pic{width:100%;height:clamp(180px,30vw,260px);background:#f1f1f1}
-        .img-box .pic img{width:100%;height:100%;object-fit:cover;display:block}
+        .img-box .pic img{width:100%;height:100%;object-fit:cover;display:block;background:#f1f1f1}
+        .img-fail{
+            width:100%;height:100%;display:flex;align-items:center;justify-content:center;
+            font-size:13px;line-height:1.6;color:#8a8a8a;text-align:center;padding:12px;
+            background:#f1f1f1;cursor:pointer
+        }
 
         .text-box h4{font-size:clamp(17px,3vw,20px);color:#222;border-left:4px solid #007cc7;padding-left:12px;margin-bottom:20px}
         .text-box p{font-size:16px;text-indent:2em;color:#444;margin-bottom:15px}
@@ -139,7 +143,7 @@
         @media print{
             .nav-box,.modal,.guide,.hall-back{display:none!important}
             .hall{display:block!important;box-shadow:none;break-inside:avoid}
-            .text-img-wrap{content-visibility:visible;break-inside:avoid}
+            .text-img-wrap{break-inside:avoid}
             .banner{min-height:0;padding:16px}
         }
         .hall-note{
@@ -422,12 +426,69 @@
         });
     }
 
+    // 微信等内核在 display:none 容器里会漏掉懒加载图，进厅时逐个补一次
+    function retryImg(img, bust){
+        var base = img.dataset.src || (img.getAttribute("src") || "").split("?")[0];
+        if(!base) return;
+        img.dataset.src = base;
+        img.loading = "eager";
+        img.src = base + (bust ? "?r=" + Date.now() : "");
+    }
+
+    function failImg(img){
+        if(img.dataset.failed) return;
+        img.dataset.failed = "1";
+        img.style.display = "none";
+        var tip = document.createElement("span");
+        tip.className = "img-fail";
+        tip.textContent = "图片没加载出来，点这里重试";
+        tip.addEventListener("click", function(){
+            delete img.dataset.failed;
+            delete img.dataset.retry;
+            tip.remove();
+            img.style.display = "";
+            retryImg(img, true);
+        });
+        img.parentNode.appendChild(tip);
+    }
+
+    document.addEventListener("error", function(e){
+        var img = e.target;
+        if(!img || img.tagName !== "IMG") return;
+        var n = +(img.dataset.retry || 0);
+        if(n >= 2){ failImg(img); return; }
+        img.dataset.retry = n + 1;
+        setTimeout(function(){ retryImg(img, true); }, 500 * (n + 1));
+    }, true);
+
+    var nearView = ("IntersectionObserver" in window) ? new IntersectionObserver(function(entries){
+        entries.forEach(function(en){
+            if(en.isIntersecting){ prime(en.target); nearView.unobserve(en.target); }
+        });
+    }, {rootMargin: "900px"}) : null;
+
+    function prime(img){
+        if(img.complete){
+            if(img.naturalWidth === 0 && !img.dataset.failed){ retryImg(img, true); }
+            return;
+        }
+        if(img.currentSrc) return;
+        retryImg(img, false);
+    }
+
+    function primeImages(scope){
+        (scope || document).querySelectorAll("img[loading]").forEach(function(img){
+            if(nearView){ nearView.observe(img); } else { img.loading = "eager"; }
+        });
+    }
+
     function openHall(id, instant){
         var hall = document.getElementById(id);
         if(!hall) return;
         halls.forEach(function(h){ h.style.display = "none"; });
         guide.style.display = "none";
         hall.style.display = "block";
+        primeImages(hall);
         markActive(id);
         var y = hall.getBoundingClientRect().top + window.scrollY - 20;
         window.scrollTo({top: y, behavior: instant ? "auto" : motion()});
