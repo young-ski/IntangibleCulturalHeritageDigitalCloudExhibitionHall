@@ -497,6 +497,10 @@
         }
     }
 
+    window.addEventListener("beforeprint", function(){
+        document.querySelectorAll("img[loading=lazy]").forEach(function(img){ img.loading = "eager"; });
+    });
+
     window.addEventListener("load", function(){ route(true); });
     window.addEventListener("hashchange", function(){ route(false); });
 
