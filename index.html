@@ -360,7 +360,7 @@
 <footer>非遗数字云展馆｜轻量化H5展板｜大学生三下乡社会实践成果<br><span style="font-size:12px">图文素材来自下乡实拍与馆藏公开资料，仅用于教学与公益传播</span></footer>
 <script>
 // 切换展厅
-function openHall(id, noScroll){
+function openHall(id, instant){
     const hall = document.getElementById(id);
     if(!hall) return;
     document.querySelectorAll(".hall").forEach(h=>h.style.display="none");
@@ -368,10 +368,8 @@ function openHall(id, noScroll){
     hall.style.display = "block";
     document.querySelectorAll(".nav-item").forEach(n=>n.classList.toggle("active", n.dataset.hall === id));
     if(history.replaceState){ history.replaceState(null, "", "#"+id); }
-    if(!noScroll){
-        const y = hall.getBoundingClientRect().top + window.scrollY - 20;
-        window.scrollTo({top: y, behavior: "smooth"});
-    }
+    const y = hall.getBoundingClientRect().top + window.scrollY - 20;
+    window.scrollTo({top: y, behavior: instant ? "auto" : "smooth"});
 }
 // 返回门厅
 function closeHall(){
@@ -423,11 +421,11 @@ document.querySelectorAll(".nav-item").forEach(function(card){
     });
 });
 // 支持 #majieHall / #ruyaoHall 直达；无 hash 停在门厅
-function routeFromHash(noScroll){
+function routeFromHash(instant){
     const id = (location.hash || "").replace("#", "");
-    if(id === "majieHall" || id === "ruyaoHall"){ openHall(id, noScroll); }
+    if(id === "majieHall" || id === "ruyaoHall"){ openHall(id, instant); }
 }
-window.addEventListener("load", function(){ routeFromHash(false); });
+window.addEventListener("load", function(){ routeFromHash(true); });
 window.addEventListener("hashchange", function(){ routeFromHash(false); });
 </script>
 </body>
